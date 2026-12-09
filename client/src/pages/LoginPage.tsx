@@ -1,0 +1,82 @@
+import React, { useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { toast } from 'sonner';
+import { Button } from '../components/ui/button';
+import { Card } from '../components/ui/card';
+import { Input } from '../components/ui/input';
+import { useAuth } from '../contexts/AuthContext';
+import { getErrorMessage } from '../services/api';
+
+export function LoginPage() {
+  const { login } = useAuth();
+  const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const redirect = searchParams.get('redirect') || '/';
+
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setIsSubmitting(true);
+    try {
+      const user = await login(email, password);
+      toast.success(`Welcome back, ${user.name}!`);
+      navigate(user.role === 'admin' && redirect === '/' ? '/admin' : redirect);
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Invalid credentials'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  return (
+    <div className="max-w-md mx-auto px-4 py-14">
+      <Card className="p-7 space-y-6">
+        <div className="text-center space-y-1">
+          <h1 className="font-display text-3xl font-bold text-[#243B2A]">Welcome Back</h1>
+          <p className="text-sm text-[#76533A]">Sign in to your PUREDROP account</p>
+        </div>
+
+        <form onSubmit={handleSubmit} className="space-y-4">
+          <div className="space-y-1.5">
+            <label className="text-xs font-semibold text-[#243B2A]">Email Address</label>
+            <Input
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="you@example.com"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <div className="flex items-center justify-between">
+              <label className="text-xs font-semibold text-[#243B2A]">Password</label>
+              <Link to="/forgot-password" className="text-xs text-[#596B36] hover:underline">
+                Forgot password?
+              </Link>
+            </div>
+            <Input
+              type="password"
+              required
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              placeholder="••••••••"
+            />
+          </div>
+          <Button type="submit" variant="forest" className="w-full" disabled={isSubmitting}>
+            {isSubmitting ? 'Signing in...' : 'Sign In'}
+          </Button>
+        </form>
+
+        <p className="text-center text-sm text-[#76533A]">
+          New to PUREDROP?{' '}
+          <Link to="/register" className="font-semibold text-[#596B36] hover:underline">
+            Create an account
+          </Link>
+        </p>
+      </Card>
+    </div>
+  );
+}
